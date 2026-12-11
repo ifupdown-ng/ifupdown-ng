@@ -5,6 +5,7 @@ EXECUTOR="$(atf_get_srcdir)/../../executors/linux/vrrp"
 
 tests_init \
 	leader_bringup \
+	leader_bringup_vrf \
 	leader_teardown \
 	address_config
 
@@ -49,8 +50,37 @@ address_config_body() {
 20 192.168.20.1/24 fc00:192:168:20::1/64'
 	atf_check -s exit:0 \
 		-o match:'ip address add 192.168.10.1/24 dev vrrp4-1-10' \
-		-o match:'ip -6 address add fc00:192:168:10::1/64 dev vrrp6-1-10' \
+		-o match:'ip -6 address add fc00:192:168:10::1/64 nodad dev vrrp6-1-10' \
 		-o match:'ip address add 192.168.20.1/24 dev vrrp4-1-20' \
-		-o match:'ip -6 address add fc00:192:168:20::1/64 dev vrrp6-1-20' \
+		-o match:'ip -6 address add fc00:192:168:20::1/64 nodad dev vrrp6-1-20' \
+		${EXECUTOR}
+}
+
+leader_bringup_vrf_body() {
+	export MOCK=echo IFACE=eth0 PHASE=create IF_VRF_MEMBER="vrf-blue" IF_VRRP_CFG='10 192.168.10.1/24 fc00:192:168:10::1/64
+20 192.168.20.1/24 fc00:192:168:20::1/64'
+	atf_check -s exit:0 \
+		-o match:'ip link add link eth0 name vrrp4-1-10 type macvlan mode bridge' \
+		-o match:'ip link set dev vrrp4-1-10 address 00:00:5e:00:01:0a' \
+		-o match:'ip link set dev vrrp4-1-10 protodown on' \
+		-o match:'ip link set dev vrrp4-1-10 up' \
+		-o match:'ip link add link eth0 name vrrp6-1-10 type macvlan mode bridge' \
+		-o match:'ip link set dev vrrp6-1-10 addrgenmode random' \
+		-o match:'ip link set dev vrrp6-1-10 address 00:00:5e:00:02:0a' \
+		-o match:'ip link set dev vrrp6-1-10 protodown on' \
+		-o match:'ip link set dev vrrp6-1-10 up' \
+		-o match:'ip link set vrrp4-1-10 master vrf-blue' \
+		-o match:'ip link set vrrp6-1-10 master vrf-blue' \
+		-o match:'ip link add link eth0 name vrrp4-1-20 type macvlan mode bridge' \
+		-o match:'ip link set dev vrrp4-1-20 address 00:00:5e:00:01:14' \
+		-o match:'ip link set dev vrrp4-1-20 protodown on' \
+		-o match:'ip link set dev vrrp4-1-20 up' \
+		-o match:'ip link add link eth0 name vrrp6-1-20 type macvlan mode bridge' \
+		-o match:'ip link set dev vrrp6-1-20 addrgenmode random' \
+		-o match:'ip link set dev vrrp6-1-20 address 00:00:5e:00:02:14' \
+		-o match:'ip link set dev vrrp6-1-20 protodown on' \
+		-o match:'ip link set dev vrrp6-1-20 up' \
+		-o match:'ip link set vrrp4-1-20 master vrf-blue' \
+		-o match:'ip link set vrrp6-1-20 master vrf-blue' \
 		${EXECUTOR}
 }
