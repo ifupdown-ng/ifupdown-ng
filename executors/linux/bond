@@ -45,6 +45,11 @@ case "$PHASE" in
 			${MOCK} ip link set master "${IFACE}" "${member_iface}"
 			${MOCK} ip link set "${member_iface}" up
 		done
+
+		# Fix bond interface not comes up on link executor
+		if [ -z "${MOCK}" ]; then
+			sleep 0.250
+		fi
 		;;
 
 	destroy)
